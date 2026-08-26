@@ -1,0 +1,59 @@
+{% extends "base.html" %}{% set nav='customers' %}
+{% from "_macros.html" import funnel %}
+{% block title %}客户台账{% endblock %}
+{% block body %}
+<div class="spread">
+  <div><h1>客户台账</h1>
+    <p class="sub">脱敏台账 · 命中 {{ total }} 条 · 平台不存储姓名、手机、证件号与保单号</p></div>
+  {% if user.role.value == 'student' %}<a class="btn" href="/customers/new">新增客户</a>{% endif %}
+</div>
+
+<div class="card" style="margin-bottom:14px">
+<form method="get" class="row">
+  <div style="flex:1;min-width:130px"><label>类型</label>
+    <select name="ctype"><option value="">全部</option>
+      <option value="orphan" {{ 'selected' if filters.ctype=='orphan' }}>孤儿单</option>
+      <option value="own" {{ 'selected' if filters.ctype=='own' }}>自有客户</option></select></div>
+  <div style="flex:1;min-width:110px"><label>分层</label>
+    <select name="tier"><option value="">全部</option>
+      {% for t in ['A','B','C'] %}<option value="{{ t }}" {{ 'selected' if filters.tier==t }}>{{ t }} 类</option>{% endfor %}
+    </select></div>
+  <div style="flex:2;min-width:160px"><label>编号或称呼</label>
+    <input type="text" name="q" value="{{ filters.q }}" placeholder="搜索"></div>
+  <div><label>&nbsp;</label><button class="btn plain">筛选</button></div>
+</form>
+</div>
+
+<div class="grid g2" style="margin-bottom:18px">
+  <div class="card">{{ funnel(orphan_funnel, '孤儿单漏斗') }}</div>
+  <div class="card">{{ funnel(own_funnel, '自有客户漏斗') }}</div>
+</div>
+
+<div class="scroll"><table>
+<thead><tr><th>编号</th><th>称呼</th><th>归属</th><th>类型</th><th>分层</th>
+  <th>当前阶段</th><th class="num">回退</th><th>重点</th></tr></thead>
+<tbody>
+{% for c in customers %}
+<tr>
+  <td class="nowrap"><a href="/customers/{{ c.id }}">{{ c.code }}</a></td>
+  <td>{{ c.alias or '—' }}</td>
+  <td class="small">{{ students[c.student_id].name if c.student_id in students else '未分配' }}</td>
+  <td><span class="tag {{ 'brass' if c.ctype.value=='orphan' else 'accent' }}">
+    {{ '孤儿单' if c.ctype.value=='orphan' else '自有' }}</span></td>
+  <td>{{ c.tier.value if c.tier else '—' }}</td>
+  <td>{{ c|stage_label }}</td>
+  <td class="num muted">{{ c.reject_count + c.objection_rounds or '' }}</td>
+  <td>{% if c.is_key %}<span class="tag brass">重点</span>{% endif %}</td>
+</tr>
+{% else %}<tr><td colspan="8" class="muted">没有符合条件的客户</td></tr>{% endfor %}
+</tbody></table></div>
+
+{% if total_pages > 1 %}
+{% set base = '?ctype=' ~ filters.ctype ~ '&tier=' ~ filters.tier ~ '&stage=' ~ filters.stage ~ '&q=' ~ filters.q %}
+<div class="row" style="margin-top:14px">
+  {% if page > 1 %}<a class="btn plain sm" href="{{ base }}&page={{ page - 1 }}">上一页</a>{% endif %}
+  <span class="muted small">第 {{ page }} / {{ total_pages }} 页</span>
+  {% if page < total_pages %}<a class="btn plain sm" href="{{ base }}&page={{ page + 1 }}">下一页</a>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

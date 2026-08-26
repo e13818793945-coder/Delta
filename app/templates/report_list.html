@@ -1,0 +1,76 @@
+{% extends "base.html" %}{% set nav='reports' %}
+{% block title %}报告中心{% endblock %}
+{% block body %}
+<h1>报告中心</h1>
+<p class="sub">4 类 5 种模板 · 正文可直接复制到微信群播报</p>
+
+{% if can_generate %}
+<div class="card" style="margin-bottom:18px">
+  <h3 style="margin-top:0">生成报告</h3>
+  <div class="grid g3">
+    <form method="post" action="/reports/generate">
+      <input type="hidden" name="kind" value="weekly">
+      <div class="field"><label>周报播报 · 周次</label>
+        <input type="number" name="week_no" min="1" max="12" value="{{ week_no }}"></div>
+      <button class="btn plain sm">生成周报</button>
+    </form>
+    <form method="post" action="/reports/generate">
+      <input type="hidden" name="kind" value="monthly">
+      <div class="field"><label>月报 · 月份</label>
+        <select name="month"><option value="1">第 1 月</option><option value="2">第 2 月</option>
+          <option value="3">第 3 月</option></select></div>
+      <button class="btn plain sm">生成月报</button>
+    </form>
+    <form method="post" action="/reports/generate">
+      <input type="hidden" name="kind" value="milestone">
+      <div class="field"><label>里程碑检视</label>
+        <select name="seq"><option value="1">中期检视（W4）</option>
+          <option value="2">提效冲刺（W8）</option><option value="3">结营总结（W12）</option></select></div>
+      <button class="btn plain sm">生成检视报告</button>
+    </form>
+    <form method="post" action="/reports/generate">
+      <input type="hidden" name="kind" value="personal">
+      <div class="field"><label>个人复盘 · 学员</label>
+        <select name="student_id">
+          {% for s in all_students %}<option value="{{ s.id }}">{{ s.name }}（{{ s.code }}）</option>{% endfor %}
+        </select></div>
+      <button class="btn plain sm">生成个人复盘</button>
+    </form>
+    <form method="post" action="/reports/generate">
+      <input type="hidden" name="kind" value="personal_all">
+      <div class="field"><label>批量生成</label>
+        <p class="small muted" style="margin:0">为全体学员各生成一份复盘报告</p></div>
+      <button class="btn plain sm">全员复盘</button>
+    </form>
+    <form method="post" action="/reports/generate">
+      <input type="hidden" name="kind" value="final">
+      <div class="field"><label>结营总报告</label>
+        <p class="small muted" style="margin:0">含 ROI、同比增长与优秀营员评选依据</p></div>
+      <button class="btn sm">生成结营总报告</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+<div class="row" style="margin-bottom:12px">
+  <a class="btn sm {{ 'plain' if kind }}" href="/reports">全部</a>
+  {% for k, l in labels.items() %}
+  <a class="btn sm {{ 'plain' if kind != k.value }}" href="/reports?kind={{ k.value }}">{{ l }}</a>
+  {% endfor %}
+</div>
+
+<div class="scroll"><table>
+<thead><tr><th>生成时间</th><th>类型</th><th>标题</th><th>期间</th><th>学员</th><th></th></tr></thead>
+<tbody>
+{% for r in rows %}
+<tr>
+  <td class="nowrap small">{{ r.created_at|dt('%m-%d %H:%M') }}</td>
+  <td><span class="tag accent">{{ labels[r.kind] }}</span></td>
+  <td><a href="/reports/{{ r.id }}">{{ r.title }}</a></td>
+  <td class="nowrap small">{{ r.period_label }}</td>
+  <td class="small">{{ students[r.student_id].name if r.student_id in students else '—' }}</td>
+  <td class="nowrap"><a class="btn sm plain" href="/reports/{{ r.id }}/download">下载</a></td>
+</tr>
+{% else %}<tr><td colspan="6" class="muted">尚未生成任何报告</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

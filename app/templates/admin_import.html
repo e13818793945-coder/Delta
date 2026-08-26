@@ -1,0 +1,65 @@
+{% extends "base.html" %}{% set nav='admin' %}
+{% block title %}数据导入{% endblock %}
+{% block body %}
+<h1>数据导入</h1>
+<p class="sub">支持 CSV 与 XLSX · 所有导入都在脱敏边界之内</p>
+
+<div class="note crit"><h4>脱敏边界是硬性校验</h4>
+  <p>文件表头一旦出现姓名、手机、身份证、保单号等字段，<b>整份文件会被拒绝</b>，而不是静默丢弃这些列。
+     请在 X 公司侧移除后再导入。</p></div>
+
+{% if error %}<div class="note crit"><h4>导入未完成</h4><p>{{ error }}</p></div>{% endif %}
+{% if result %}
+<div class="note {{ 'good' if not result.failed else 'warn' }}">
+  <h4>导入结果</h4>
+  <p>共 {{ result.total }} 行 · 成功 {{ result.ok }} · 失败 {{ result.failed }}</p>
+  {% if result.errors %}
+  <ul style="margin:8px 0 0;padding-left:20px;font-size:13px">
+    {% for e in result.errors %}<li>{{ e }}</li>{% endfor %}
+  </ul>{% endif %}
+</div>
+{% endif %}
+
+<div class="grid g3">
+<div class="card">
+  <h3 style="margin-top:0">入营名单</h3>
+  <p class="small muted">选拔线下完成，系统只做名单录入。初始密码 <code>peipao@2026</code>。</p>
+  <p class="small">表头：学员编号 / 姓名 / 登录名 / 手机 / 邮箱 / 机构 / 入司日期 / 职级 / 教练 / 保费目标 / 件数目标</p>
+  <form method="post" action="/admin/import/students" enctype="multipart/form-data">
+    <div class="field"><input type="file" name="file" accept=".csv,.xlsx" required></div>
+    <button class="btn plain sm">导入名单</button>
+  </form>
+</div>
+
+<div class="card">
+  <h3 style="margin-top:0">孤儿单台账</h3>
+  <p class="small muted">不做分配引擎，归属列直接给定。</p>
+  <p class="small">表头：客户编号 / 归属学员 / 称呼 / 保费 / 到期日 / VIP等级 / 加保记录 / 备注</p>
+  <form method="post" action="/admin/import/orphans" enctype="multipart/form-data">
+    <div class="field"><label>批次标识</label><input type="text" name="batch" placeholder="如 2026Q4-第一批"></div>
+    <div class="field"><input type="file" name="file" accept=".csv,.xlsx" required></div>
+    <button class="btn plain sm">导入台账</button>
+  </form>
+</div>
+
+<div class="card">
+  <h3 style="margin-top:0">业绩归因</h3>
+  <p class="small muted">X 公司定期导出 → 项目经理导入。沙龙成交按邀约名单归因。</p>
+  <p class="small">表头：流水号 / 学员编号 / 客户编号 / 签单日期 / 保费 / FYC / 产品 / 沙龙场次</p>
+  <form method="post" action="/admin/import/performance" enctype="multipart/form-data">
+    <div class="row">
+      <div class="field" style="flex:1"><label>统计期起</label>
+        <input type="date" name="period_start" required></div>
+      <div class="field" style="flex:1"><label>统计期止</label>
+        <input type="date" name="period_end" required></div>
+    </div>
+    <div class="field"><input type="file" name="file" accept=".csv,.xlsx" required></div>
+    <button class="btn sm">导入业绩</button>
+  </form>
+</div>
+</div>
+
+<div class="note" style="margin-top:18px"><h4>关于归因</h4>
+  <p>业绩行若带「沙龙场次」，系统会核对该客户是否在该学员的邀约名单上：
+     在，则归因于学员；不在，则标为机构侧业绩，不进个人五维。</p></div>
+{% endblock %}

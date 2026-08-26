@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}{{ app_name }}{% endblock %} · {{ app_name }}</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+{% if user %}
+<header class="topbar"><div class="inner">
+  <div class="brand">{{ app_name }}<small>{{ cohort_name }}</small></div>
+  <nav class="main">
+    <a href="/" class="{{ 'on' if nav=='home' }}">看板</a>
+    {% if user.role.value == 'student' %}
+      <a href="/weekly" class="{{ 'on' if nav=='weekly' }}">周报</a>
+    {% endif %}
+    <a href="/customers" class="{{ 'on' if nav=='customers' }}">客户台账</a>
+    <a href="/deliverables" class="{{ 'on' if nav=='deliverables' }}">提交物</a>
+    <a href="/training" class="{{ 'on' if nav=='training' }}">培训</a>
+    <a href="/coaching" class="{{ 'on' if nav=='coaching' }}">KYC 辅导</a>
+    <a href="/salon" class="{{ 'on' if nav=='salon' }}">沙龙</a>
+    <a href="/ai/insights" class="{{ 'on' if nav=='ai' }}">洞察报告</a>
+    <a href="/ai/kb" class="{{ 'on' if nav=='kb' }}">知识助手</a>
+    <a href="/reports" class="{{ 'on' if nav=='reports' }}">报告</a>
+    {% if user.role.value in ('manager','admin') %}
+      <a href="/admin" class="{{ 'on' if nav=='admin' }}">管理</a>
+    {% endif %}
+  </nav>
+  <div class="who">
+    <span>{{ user.display_name }}· {{ ROLE_LABEL[user.role] }}</span>
+    <a href="/password">改密</a><a href="/logout">退出</a>
+  </div>
+</div></header>
+{% endif %}
+<main class="wrap">{% block body %}{% endblock %}</main>
+</body>
+</html>

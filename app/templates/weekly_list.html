@@ -1,0 +1,38 @@
+{% extends "base.html" %}{% set nav='weekly' %}
+{% block title %}周报{% endblock %}
+{% block body %}
+<h1>周报提交</h1>
+<p class="sub">每周一次 · 共 12 次 · 系统唯一的过程数据来源。未提交 = 该周活动量记 0。</p>
+
+<div class="weeks" style="margin-bottom:20px">
+  {% for w in weeks %}
+    {% if w.editable %}
+      <a class="wk {{ w.state }}" href="/weekly/{{ w.week_no }}"
+         title="{{ w.start }} 至 {{ w.end }}"><b>W{{ w.week_no }}</b>
+         {{ {'ok':'已交','late':'迟交','missed':'缺交','open':'待交'}[w.state] }}</a>
+    {% else %}
+      <span class="wk" title="尚未开始"><b>W{{ w.week_no }}</b>未开始</span>
+    {% endif %}
+  {% endfor %}
+</div>
+
+<div class="scroll"><table>
+<thead><tr><th>周次</th><th>周期</th><th>截止</th><th class="num">触达</th><th class="num">面谈</th>
+  <th>状态</th><th>提交时间</th><th></th></tr></thead>
+<tbody>
+{% for w in weeks %}
+<tr>
+  <td class="nowrap"><b>W{{ w.week_no }}</b>{% if w.week_no == now %} <span class="tag accent">本周</span>{% endif %}</td>
+  <td class="nowrap small">{{ w.start }} – {{ w.end }}</td>
+  <td class="nowrap small">{{ w.deadline }} 24:00</td>
+  <td class="num">{{ w.report.reach_count if w.report and w.report.submitted else '—' }}</td>
+  <td class="num">{{ w.report.meeting_count if w.report and w.report.submitted else '—' }}</td>
+  <td><span class="tag {{ {'ok':'green','late':'yellow','missed':'red','open':'accent','future':''}[w.state] }}">
+    {{ {'ok':'已提交','late':'迟交','missed':'缺交','open':'待提交','future':'未开始'}[w.state] }}</span></td>
+  <td class="small muted">{{ w.report.submitted_at|dt if w.report else '—' }}</td>
+  <td>{% if w.editable %}<a class="btn sm plain" href="/weekly/{{ w.week_no }}">
+    {{ '查看/修改' if w.report and w.report.submitted else '填写' }}</a>{% endif %}</td>
+</tr>
+{% endfor %}
+</tbody></table></div>
+{% endblock %}

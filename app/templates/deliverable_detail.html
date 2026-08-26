@@ -1,0 +1,55 @@
+{% extends "base.html" %}{% set nav='deliverables' %}
+{% block title %}{{ item.title }}{% endblock %}
+{% block body %}
+<div class="spread">
+  <div><h1>{{ item.title }}</h1>
+    <p class="sub"><span class="tag accent">{{ labels[item.kind] }}</span>
+      {{ student.name if student else '' }} · 提交于 {{ item.submitted_on }}
+      {% if customer %}· 客户 <a href="/customers/{{ customer.id }}">{{ customer.code }}</a>{% endif %}
+      · <span class="tag {{ {'submitted':'','approved':'green','rejected':'red'}[item.state.value] }}">
+        {{ {'submitted':'待审核','approved':'已通过','rejected':'已驳回'}[item.state.value] }}</span></p></div>
+  <a class="btn plain" href="/deliverables">返回</a>
+</div>
+
+{% if item.review_comment %}
+<div class="note {{ 'good' if item.state.value=='approved' else 'crit' }}">
+  <h4>审核意见</h4><p>{{ item.review_comment }}</p></div>
+{% endif %}
+
+<div class="grid g2">
+<div class="card">
+  <h3 style="margin-top:0">内容</h3>
+  {% if parsed %}
+  <table><tbody>
+    {% for k, v in parsed.items() %}
+    <tr><th style="width:34%">{{ k }}</th><td>{{ v or '（待补充）' }}</td></tr>
+    {% endfor %}
+  </tbody></table>
+  {% else %}
+  <pre class="report">{{ item.content or '（无内容）' }}</pre>
+  {% endif %}
+</div>
+
+<div class="card">
+  {% if insight %}
+  <h3 style="margin-top:0">一客一策洞察报告</h3>
+  <p class="small muted">模式：{{ 'AI 生成' if insight.mode=='ai' else '人工出具' }}
+    · 状态：{{ {'pending':'待处理','done':'已完成','failed':'生成失败'}[insight.status] }}</p>
+  <pre class="report">{{ insight.content or '（尚未生成）' }}</pre>
+  <p style="margin-top:10px"><a class="btn plain sm" href="/ai/insights/{{ insight.id }}">打开报告</a></p>
+  {% else %}
+  <h3 style="margin-top:0">尚未生成洞察报告</h3>
+  <p class="small muted">可在新增提交物时勾选生成，或在辅导会前提交时一并生成。</p>
+  {% endif %}
+
+  {% if can_review and item.state.value == 'submitted' %}
+  <h3>审核</h3>
+  <form method="post" action="/deliverables/{{ item.id }}/review">
+    <div class="field"><label>意见（驳回必填）</label><textarea name="comment" style="min-height:64px"></textarea></div>
+    <button class="btn" name="action" value="approve">通过并计入五维④</button>
+    <button class="btn danger" name="action" value="reject">驳回</button>
+  </form>
+  {% endif %}
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% set nav='reports' %}
+{% block title %}{{ report.title }}{% endblock %}
+{% block body %}
+<div class="spread">
+  <div><h1>{{ report.title }}</h1>
+    <p class="sub"><span class="tag accent">{{ labels[report.kind] }}</span>
+      {{ report.period_label }} · 生成于 {{ report.created_at|dt('%Y-%m-%d %H:%M') }}</p></div>
+  <div class="row">
+    <button class="btn plain" onclick="copyBody()">复制正文</button>
+    <a class="btn" href="/reports/{{ report.id }}/download">下载</a>
+    <a class="btn plain" href="/reports">返回</a>
+  </div>
+</div>
+
+<div class="note"><p>正文已按微信群播报格式排版，点「复制正文」后可直接粘贴到学员大群。</p></div>
+<pre class="report" id="body">{{ report.body_md }}</pre>
+
+<script>
+function copyBody(){
+  var t = document.getElementById('body').innerText;
+  navigator.clipboard.writeText(t).then(function(){ alert('已复制到剪贴板'); },
+    function(){ alert('复制失败，请手动选中复制'); });
+}
+</script>
+{% endblock %}

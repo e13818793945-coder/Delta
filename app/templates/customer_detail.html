@@ -1,0 +1,66 @@
+{% extends "base.html" %}{% set nav='customers' %}
+{% block title %}{{ customer.code }}{% endblock %}
+{% block body %}
+<div class="spread">
+  <div><h1>{{ customer.code }} <span class="muted">{{ customer.alias or '' }}</span></h1>
+    <p class="sub">
+      <span class="tag {{ 'brass' if customer.ctype.value=='orphan' else 'accent' }}">
+        {{ '孤儿单客户' if customer.ctype.value=='orphan' else '自有存量客户' }}</span>
+      当前阶段：<b>{{ customer|stage_label }}</b>
+      {% if customer.tier %}· {{ customer.tier.value }} 类{% endif %}
+      {% if customer.is_key %}· <span class="tag brass">开门红重点</span>{% endif %}
+    </p></div>
+  <a class="btn plain" href="/customers">返回台账</a>
+</div>
+
+<div class="grid g2">
+<div class="card">
+  <h3 style="margin-top:0">推进阶段</h3>
+  {% if can_edit and next_stages %}
+  <form method="post" action="/customers/{{ customer.id }}/stage">
+    <div class="field"><label>推进到</label>
+      <select name="new_stage" required>
+        {% for s in next_stages %}
+        <option value="{{ s.value }}">{{ labels[s] }}{% if triggers.get(s) %}　—　{{ triggers[s] }}{% endif %}</option>
+        {% endfor %}
+      </select></div>
+    <button class="btn">提交阶段变更</button>
+  </form>
+  <p class="small muted" style="margin-top:10px">
+    只能前进一步，或回退到任一更早阶段。回退会累计「{{ '拒绝次数' if customer.ctype.value=='orphan' else '异议轮次' }}」，
+    这正是教练判断卡点的依据。</p>
+  {% else %}<p class="muted small">当前角色无推进权限。</p>{% endif %}
+
+  {% if can_edit %}
+  <form method="post" action="/customers/{{ customer.id }}/key" style="margin-top:12px">
+    <button class="btn plain sm">{{ '取消重点标记' if customer.is_key else '标为开门红重点（每人限 5 个）' }}</button>
+  </form>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h3 style="margin-top:0">客户属性</h3>
+  <table><tbody>
+    <tr><th>拒绝次数</th><td class="num">{{ customer.reject_count }}</td></tr>
+    <tr><th>异议轮次</th><td class="num">{{ customer.objection_rounds }}</td></tr>
+    {% if customer.policy_premium %}<tr><th>在保保费</th><td class="num">{{ customer.policy_premium|money }}</td></tr>{% endif %}
+    {% if customer.policy_due %}<tr><th>到期/缴费日</th><td>{{ customer.policy_due }}</td></tr>{% endif %}
+    {% if customer.vip_level %}<tr><th>VIP 等级</th><td>{{ customer.vip_level }}</td></tr>{% endif %}
+    <tr><th>加保记录</th><td>{{ '有' if customer.has_addon_history else '无' }}</td></tr>
+    {% if customer.tags %}<tr><th>标签</th><td>{{ customer.tags }}</td></tr>{% endif %}
+  </tbody></table>
+  {% if customer.note %}<h3>经营备注</h3><p class="small">{{ customer.note }}</p>{% endif %}
+</div>
+</div>
+
+<h2>阶段变更日志</h2>
+<div class="scroll"><table>
+<thead><tr><th>时间</th><th>发生日</th><th>变更</th><th>方向</th><th>来源</th></tr></thead>
+<tbody>{% for l in logs %}
+<tr><td class="nowrap small">{{ l.created_at|dt }}</td><td class="nowrap small">{{ l.occurred_on }}</td>
+  <td>{{ l.old_stage or '（新建）' }} → <b>{{ l.new_stage }}</b></td>
+  <td>{% if l.is_regression %}<span class="tag red">回退</span>{% else %}<span class="tag green">推进</span>{% endif %}</td>
+  <td class="small muted">{{ l.source }}</td></tr>
+{% else %}<tr><td colspan="5" class="muted">暂无变更记录</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

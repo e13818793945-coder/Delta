@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% set nav='ai' %}
+{% block title %}洞察报告{% endblock %}
+{% block body %}
+<div class="spread">
+  <div><h1>{{ customer.code if customer else '' }} · 洞察报告</h1>
+    <p class="sub"><span class="tag {{ 'accent' if report.mode=='ai' else 'brass' }}">
+      {{ 'AI 生成' if report.mode=='ai' else '人工出具' }}</span>
+      状态 {{ {'pending':'待处理','done':'已完成','failed':'失败'}[report.status] }}
+      {% if report.generated_at %}· {{ report.generated_at|dt('%Y-%m-%d %H:%M') }}{% endif %}</p></div>
+  <a class="btn plain" href="/ai/insights">返回</a>
+</div>
+
+<pre class="report">{{ report.content or '（尚无内容）' }}</pre>
+
+{% if can_write %}
+<div class="grid g2" style="margin-top:16px">
+<div class="card">
+  <h3 style="margin-top:0">人工出具 / 修订</h3>
+  <form method="post" action="/ai/insights/{{ report.id }}/manual">
+    <div class="field"><textarea name="content" style="min-height:220px">{{ report.content or '' }}</textarea></div>
+    <button class="btn">保存为人工报告</button>
+  </form>
+</div>
+<div class="card">
+  <h3 style="margin-top:0">重新生成</h3>
+  <p class="small muted">会依据客户当前的脱敏资料重新生成一份新报告，原报告保留。</p>
+  <form method="post" action="/ai/insights/{{ report.id }}/retry">
+    <button class="btn plain">重新生成</button></form>
+</div>
+</div>
+{% endif %}
+{% endblock %}

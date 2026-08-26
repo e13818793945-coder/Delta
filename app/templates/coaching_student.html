@@ -1,0 +1,79 @@
+{% extends "base.html" %}{% set nav='coaching' %}
+{% block title %}KYC 辅导{% endblock %}
+{% block body %}
+<h1>KYC 辅导</h1>
+<p class="sub">6 次 · 双周 1 次 · 1V1 半天 · 须提前 {{ lead_hours // 24 }} 天预约</p>
+<div class="note warn"><p>会前未提交待诊客户即<b>视为缺席</b>；连续两次未提交会触发黄灯预警。</p></div>
+
+{% if actions %}
+<h2>纠偏动作</h2>
+<p class="sub">上一次辅导留下的动作。下次辅导开场，教练会逐条回验。</p>
+<div class="scroll"><table>
+<thead><tr><th>轮次</th><th>动作</th><th>完成</th><th>教练回验</th><th></th></tr></thead>
+<tbody>{% for a in actions %}
+<tr><td class="nowrap">第 {{ a.round_no }} 次</td>
+  <td>{{ a.content }}</td>
+  <td>{% if a.done_at %}<span class="tag green">{{ a.done_at|dt }}</span>{% else %}<span class="tag red">未完成</span>{% endif %}</td>
+  <td>{% if a.verified_at %}<span class="tag accent">已回验</span>{% else %}<span class="muted small">待回验</span>{% endif %}</td>
+  <td><form method="post" action="/coaching/actions/{{ a.id }}/done" class="inline">
+    <button class="btn plain sm">{{ '取消完成' if a.done_at else '标记完成' }}</button></form></td></tr>
+{% endfor %}</tbody></table></div>
+{% endif %}
+
+<h2>我的预约</h2>
+<div class="scroll"><table>
+<thead><tr><th>轮次</th><th>时段</th><th>会前提交</th><th>出席</th><th>问诊记录</th></tr></thead>
+<tbody>{% for b in bookings %}
+<tr>
+  <td class="nowrap">第 {{ b.round_no }} 次</td>
+  <td class="nowrap small">{{ b.slot.start_at|dt('%m-%d %H:%M') }} – {{ b.slot.end_at|dt('%H:%M') }}</td>
+  <td>{% if b.prep_ok %}<span class="tag green">已提交</span>
+      <span class="small muted">{{ b.prep_customer_ids }}</span>
+      {% else %}<span class="tag red">未提交 = 缺席</span>{% endif %}</td>
+  <td>{% if b.attended %}<span class="tag green">已出席</span>{% else %}<span class="tag">待进行</span>{% endif %}</td>
+  <td class="small">{% if b.diagnosis %}{{ b.diagnosis.summary or '已记录' }}{% else %}—{% endif %}</td>
+</tr>
+{% else %}<tr><td colspan="5" class="muted">尚未预约任何辅导</td></tr>{% endfor %}
+</tbody></table></div>
+
+{% set pending = bookings | rejectattr('prep_ok') | list %}
+{% if pending %}
+<h2>提交待诊客户</h2>
+<div class="grid g2">
+{% for b in pending %}
+<div class="card">
+  <h3 style="margin-top:0">第 {{ b.round_no }} 次 · {{ b.slot.start_at|dt('%m-%d %H:%M') }}</h3>
+  <form method="post" action="/coaching/bookings/{{ b.id }}/prep">
+    <div class="field"><label>待诊客户编号（逗号分隔）</label>
+      <input type="text" name="customer_ids" required placeholder="C-001,C-007"></div>
+    <div class="field"><label>想让教练重点看什么</label><textarea name="note"></textarea></div>
+    <label style="display:flex;gap:7px;align-items:center;font-size:13px;margin-bottom:12px">
+      <input type="checkbox" name="gen_insight" value="1" style="width:auto"> 同时生成一客一策洞察报告供教练会前预审</label>
+    <button class="btn">提交</button>
+  </form>
+  <form method="post" action="/coaching/bookings/{{ b.id }}/cancel" style="margin-top:8px">
+    <button class="btn plain sm">取消预约</button></form>
+</div>
+{% endfor %}
+</div>
+{% endif %}
+
+<h2>可约时段</h2>
+<div class="scroll"><table>
+<thead><tr><th>轮次</th><th>时段</th><th class="num">剩余</th><th></th></tr></thead>
+<tbody>{% for s in slots %}
+<tr>
+  <td class="nowrap">第 {{ s.round_no }} 次</td>
+  <td class="nowrap small">{{ s.start_at|dt('%m-%d %H:%M') }} – {{ s.end_at|dt('%H:%M') }}</td>
+  <td class="num">{{ s.available }}/{{ s.capacity }}</td>
+  <td>
+    {% if s.round_no in booked_rounds %}<span class="muted small">该轮已预约</span>
+    {% elif s.available <= 0 %}<span class="muted small">已约满</span>
+    {% elif not bookable(s) %}<span class="muted small">已过预约窗口（须提前 {{ lead_hours // 24 }} 天）</span>
+    {% else %}<form method="post" action="/coaching/slots/{{ s.id }}/book" class="inline">
+      <button class="btn sm">预约</button></form>{% endif %}
+  </td>
+</tr>
+{% else %}<tr><td colspan="4" class="muted">教练尚未放出时段</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

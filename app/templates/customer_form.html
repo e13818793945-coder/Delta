@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% set nav='customers' %}
+{% block title %}新增客户{% endblock %}
+{% block body %}
+<h1>新增客户</h1>
+<p class="sub">脱敏录入：只填编号与简称，不要填写真实姓名、手机号或证件号。</p>
+{% if error %}<div class="note crit"><p>{{ error }}</p></div>{% endif %}
+<div class="note"><p>「客户编号」是你与平台之间的唯一对照键。请在自己的终端保存一份「编号 ↔ 客户」对照表，平台不存、不备份、不导出。</p></div>
+
+<div class="card" style="max-width:520px">
+<form method="post" action="/customers/new">
+  <div class="field"><label>客户编号 *</label>
+    <input type="text" name="code" required placeholder="如 C-{{ student.code }}-001"></div>
+  <div class="field"><label>类型 *</label>
+    <select name="ctype" required>
+      <option value="own">自有存量客户</option>
+      <option value="orphan">孤儿单客户</option></select></div>
+  <div class="field"><label>称呼（可选，最多 12 字）</label>
+    <input type="text" name="alias" maxlength="12" placeholder="如「张先生」「李女士」"></div>
+  <div class="field"><label>分层</label>
+    <select name="tier"><option value="">暂不分层</option>
+      <option value="A">A 类</option><option value="B">B 类</option><option value="C">C 类</option></select></div>
+  <div class="field"><label>标签</label><input type="text" name="tags" placeholder="如 企业主、二孩家庭"></div>
+  <div class="field"><label>经营备注</label><textarea name="note"></textarea></div>
+  <button class="btn">保存</button> <a class="btn plain" href="/customers">取消</a>
+</form>
+</div>
+{% endblock %}

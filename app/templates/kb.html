@@ -1,0 +1,33 @@
+{% extends "base.html" %}{% set nav='kb' %}
+{% block title %}知识助手{% endblock %}
+{% block body %}
+<h1>知识助手</h1>
+<p class="sub">五大类咨询 · 结论先行，再给依据，最后给可直接对客户说的话术</p>
+
+{% if not ai_on %}
+<div class="note warn"><h4>知识助手未启用</h4>
+  <p>问题会被记录下来，但需转至专家赋能群由主理人对接领域专家解答。专家提问工单属二期范围。</p></div>
+{% endif %}
+
+<div class="card" style="margin-bottom:18px">
+<form method="post" action="/ai/kb">
+  <div class="field"><label>问题类型</label>
+    <select name="category">{% for c in categories %}<option value="{{ c }}">{{ c }}</option>{% endfor %}</select></div>
+  <div class="field"><label>你的问题</label>
+    <textarea name="question" required placeholder="如：企业主 3000 万资产，如何切入聊保险？"></textarea></div>
+  <button class="btn">提问</button>
+</form>
+</div>
+
+<h2>历史问答</h2>
+{% for q in history %}
+<div class="card" style="margin-bottom:12px">
+  <div class="spread">
+    <h3 style="margin:0">{{ q.question }}</h3>
+    <div class="row"><span class="tag accent">{{ q.category }}</span>
+      <span class="small muted">{{ q.created_at|dt }}</span></div>
+  </div>
+  <pre class="report" style="margin-top:10px">{{ q.answer or '（待解答）' }}</pre>
+</div>
+{% else %}<p class="muted">还没有提过问题。</p>{% endfor %}
+{% endblock %}

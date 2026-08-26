@@ -1,0 +1,70 @@
+{% extends "base.html" %}{% set nav='home' %}
+{% from "_macros.html" import light_tag, funnel %}
+{% block title %}全员看板{% endblock %}
+{% block body %}
+<div class="spread">
+  <div><h1>全员作战看板</h1>
+    <p class="sub">第 {{ week_no }} 周 · {{ week_start }} 至 {{ week_end }}
+      {% if readonly %}· 只读视图{% endif %}</p></div>
+  <div class="row">
+    {% for w in range(1, 13) %}<a class="btn sm {{ 'plain' if w != week_no }}" href="/?week={{ w }}">W{{ w }}</a>{% endfor %}
+  </div>
+</div>
+
+<div class="grid g4">
+  <div class="stat"><div class="k">在营学员</div><div class="v">{{ totals.active }}</div>
+    <div class="n">纳入统计 {{ totals.students }} 人</div></div>
+  <div class="stat"><div class="k">五维均值</div><div class="v">{{ totals.avg|pct }}</div>
+    <div class="n">全员加权平均</div></div>
+  <div class="stat crit"><div class="k">未提交周报</div><div class="v">{{ totals.unsubmitted }}</div>
+    <div class="n">活动量按 0 计</div></div>
+  <div class="stat"><div class="k">累计归因保费</div><div class="v">{{ totals.premium|money }}</div>
+    <div class="n">客户台账 {{ totals.customers }} 条</div></div>
+</div>
+
+<div class="row" style="margin:14px 0">
+  <span class="tag green"><span class="dot green"></span>绿灯 {{ totals.green }}</span>
+  <span class="tag yellow"><span class="dot yellow"></span>黄灯 {{ totals.yellow }}</span>
+  <span class="tag red"><span class="dot red"></span>红灯 {{ totals.red }}</span>
+  <span class="muted small">系统只亮灯并记录；劝退与替补由项目组线下决策</span>
+</div>
+
+<div class="scroll"><table>
+<thead><tr><th>#</th><th>学员</th><th>状态</th><th class="num">五维</th>
+  <th class="num">触达</th><th class="num">面谈</th>
+  {% for key,label in dimensions %}<th class="num">{{ label[0] }}</th>{% endfor %}
+  <th>灯态</th><th>判定依据</th></tr></thead>
+<tbody>
+{% for r in rows %}
+<tr>
+  <td class="num">{{ loop.index }}</td>
+  <td class="nowrap"><a href="/students/{{ r.student.id }}">{{ r.student.name }}</a>
+    <span class="muted small">{{ r.student.code }}</span></td>
+  <td><span class="tag">{{ {'active':'在营','warning':'黄灯','critical':'红灯','exited':'已退出','replacement':'替补'}[r.student.status.value] }}</span></td>
+  <td class="num"><b>{{ r.total|pct }}</b></td>
+  <td class="num {{ '' if r.submitted else 'muted' }}">{{ r.reach if r.submitted else '—' }}</td>
+  <td class="num {{ '' if r.submitted else 'muted' }}">{{ r.meeting if r.submitted else '—' }}</td>
+  {% for key,label in dimensions %}
+    <td class="num muted">{{ (r.snap[key] if r.snap else 0)|round|int }}</td>
+  {% endfor %}
+  <td>{{ light_tag(r.light) }}</td>
+  <td class="small muted">{{ r.reason or '—' }}</td>
+</tr>
+{% else %}<tr><td colspan="12" class="muted">可见范围内暂无学员</td></tr>{% endfor %}
+</tbody></table></div>
+
+<div class="grid g2" style="margin-top:18px">
+  <div class="card">{{ funnel(orphan_funnel, '孤儿单漏斗') }}</div>
+  <div class="card">{{ funnel(own_funnel, '自有客户漏斗') }}</div>
+</div>
+
+{% if alerts %}
+<h2>本周预警记录</h2>
+<div class="scroll"><table>
+<thead><tr><th>学员</th><th>灯态</th><th>原因</th></tr></thead>
+<tbody>{% for a in alerts %}
+<tr><td class="nowrap"><a href="/students/{{ a.student_id }}">{{ names.get(a.student_id, a.student_id) }}</a></td>
+<td>{{ light_tag(a.light) }}</td><td class="small">{{ a.reason }}</td></tr>
+{% endfor %}</tbody></table></div>
+{% endif %}
+{% endblock %}

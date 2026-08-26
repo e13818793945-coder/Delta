@@ -1,0 +1,73 @@
+{% extends "base.html" %}{% set nav='admin' %}
+{% block title %}管理{% endblock %}
+{% block body %}
+<h1>管理中心</h1>
+<p class="sub">当前第 {{ week_no }} 周 · 数据导入、阈值配置、跑批与提醒</p>
+
+{% set q = request.query_params %}
+{% if q.get('scored') %}<div class="note good"><p>五维跑批完成，处理 {{ q.get('scored') }} 名学员。</p></div>{% endif %}
+{% if q.get('sent') %}<div class="note good"><p>提醒发送完成，共 {{ q.get('sent') }} 条。</p></div>{% endif %}
+{% if q.get('calendar') %}<div class="note good"><p>日历补建 {{ q.get('calendar') }} 条。</p></div>{% endif %}
+
+<div class="grid g3">
+  <div class="card"><h3 style="margin-top:0">数据导入</h3>
+    <p class="small muted">入营名单 · 孤儿单台账 · 业绩归因</p>
+    <a class="btn plain sm" href="/admin/import">前往导入</a></div>
+  <div class="card"><h3 style="margin-top:0">五维阈值</h3>
+    <p class="small muted">活动量底线、权重、灯态线，全部可调</p>
+    <a class="btn plain sm" href="/admin/thresholds">配置阈值</a></div>
+  <div class="card"><h3 style="margin-top:0">90 天日历</h3>
+    <p class="small muted">提醒引擎的唯一数据源</p>
+    <a class="btn plain sm" href="/admin/calendar">查看日历</a></div>
+</div>
+
+<h2>手动跑批</h2>
+<div class="card">
+  <div class="row">
+    <form method="post" action="/admin/run/scoring" class="row" style="gap:6px">
+      <input type="number" name="week_no" min="0" max="12" value="{{ week_no }}" style="width:80px">
+      <button class="btn plain sm">重算五维（0 = 当前周）</button>
+    </form>
+    <form method="post" action="/admin/run/reminders" class="inline">
+      <button class="btn plain sm">立即发送今日提醒</button></form>
+    <form method="post" action="/admin/run/calendar" class="inline">
+      <button class="btn plain sm">补建日历</button></form>
+  </div>
+  <p class="small muted" style="margin-top:10px">
+    定时任务：每日 08:00 发提醒 · 每周六 02:00 跑五维。此处仅用于补跑与验证。</p>
+</div>
+
+<h2>今日待提醒</h2>
+<div class="scroll"><table>
+<thead><tr><th>截止</th><th>事项</th><th>模块</th><th>周次</th></tr></thead>
+<tbody>{% for e in due_entries %}
+<tr><td class="nowrap small">{{ e.due_on }}</td><td>{{ e.title }}</td>
+  <td><span class="tag">{{ e.module }}</span></td>
+  <td class="small muted">{{ 'W' ~ e.week_no if e.week_no else '—' }}</td></tr>
+{% else %}<tr><td colspan="4" class="muted">今天没有到期事项</td></tr>{% endfor %}
+</tbody></table></div>
+
+<h2>最近业绩导入</h2>
+<div class="scroll"><table>
+<thead><tr><th>时间</th><th>文件</th><th>统计期</th><th class="num">总行</th>
+  <th class="num">成功</th><th class="num">失败</th></tr></thead>
+<tbody>{% for b in batches %}
+<tr><td class="nowrap small">{{ b.created_at|dt }}</td><td class="small">{{ b.filename }}</td>
+  <td class="nowrap small">{{ b.period_start }} – {{ b.period_end }}</td>
+  <td class="num">{{ b.row_total }}</td><td class="num">{{ b.row_ok }}</td>
+  <td class="num {{ 'crit' if b.row_failed }}">{{ b.row_failed }}</td></tr>
+{% else %}<tr><td colspan="6" class="muted">尚未导入业绩数据</td></tr>{% endfor %}
+</tbody></table></div>
+
+<h2>最近提醒记录</h2>
+<div class="scroll"><table>
+<thead><tr><th>时间</th><th>通道</th><th>内容</th><th>结果</th></tr></thead>
+<tbody>{% for n in notifications %}
+<tr><td class="nowrap small">{{ n.created_at|dt }}</td>
+  <td><span class="tag">{{ n.channel }}</span></td>
+  <td class="small">{{ n.body }}</td>
+  <td>{% if n.success %}<span class="tag green">成功</span>
+      {% else %}<span class="tag red">{{ n.error or '失败' }}</span>{% endif %}</td></tr>
+{% else %}<tr><td colspan="4" class="muted">暂无发送记录</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

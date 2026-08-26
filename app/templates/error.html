@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block title %}提示{% endblock %}
+{% block body %}
+<h1>{{ status or '' }} 无法完成操作</h1>
+<div class="note crit"><p>{{ message }}</p></div>
+<p><a class="btn plain" href="javascript:history.back()">返回上一页</a>
+   <a class="btn ghost" href="/">回到看板</a></p>
+{% endblock %}

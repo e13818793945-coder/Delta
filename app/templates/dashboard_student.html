@@ -1,0 +1,67 @@
+{% extends "base.html" %}{% set nav='home' %}
+{% from "_macros.html" import light_tag, bars, funnel %}
+{% block title %}我的看板{% endblock %}
+{% block body %}
+<div class="spread">
+  <div><h1>{{ student.name }} 的作战看板</h1>
+    <p class="sub">第 {{ week_no }} 周 · {{ week_start }} 至 {{ week_end }} · {{ student.code }}</p></div>
+  <div class="row">
+    {% for w in range(1, 13) %}<a class="btn sm {{ 'plain' if w != week_no }}" href="/?week={{ w }}">W{{ w }}</a>{% endfor %}
+  </div>
+</div>
+
+{% if not snap %}
+<div class="note warn"><h4>本周尚未计算</h4>
+  <p>提交本周周报后会立即计算五维与灯态。<a href="/weekly/{{ week_no }}">去提交 →</a></p></div>
+{% elif not detail.get('d1', {}).get('submitted') %}
+<div class="note crit"><h4>本周周报未提交，活动量记 0</h4>
+  <p>这会直接把五维总分拉低并可能触发预警。<a href="/weekly/{{ week_no }}">立即提交 →</a></p></div>
+{% endif %}
+
+<div class="grid g4">
+  <div class="stat {{ 'good' if snap and snap.total>=80 else 'warn' if snap and snap.total>=60 else 'crit' }}">
+    <div class="k">五维加权</div><div class="v">{{ (snap.total if snap else 0)|pct }}</div>
+    <div class="n">{{ light_tag(snap.light if snap else None) }}</div></div>
+  <div class="stat"><div class="k">本周触达</div>
+    <div class="v">{{ detail.get('d1',{}).get('reach', 0) }}</div>
+    <div class="n">底线 {{ detail.get('d1',{}).get('reach_floor', 10)|int }}</div></div>
+  <div class="stat"><div class="k">本周面谈</div>
+    <div class="v">{{ detail.get('d1',{}).get('meeting', 0) }}</div>
+    <div class="n">底线 {{ detail.get('d1',{}).get('meeting_floor', 3)|int }}</div></div>
+  <div class="stat"><div class="k">名下客户</div><div class="v">{{ customer_total }}</div>
+    <div class="n">重点客户 {{ key_customers|length }}/5</div></div>
+</div>
+
+<div class="grid g2" style="margin-top:14px">
+  <div class="card"><h3 style="margin-top:0">五维明细</h3>
+    {{ bars(snap, dimensions) }}
+    {% if detail.get('reason') %}<p class="small muted" style="margin-top:12px">判定依据：{{ detail.reason }}</p>{% endif %}
+  </div>
+  <div class="card"><h3 style="margin-top:0">累计归因业绩</h3>
+    <div class="stat" style="border:0;padding:0"><div class="v">{{ premium|money }} 元</div>
+      <div class="n">个人目标 {{ student.target_premium|money }} 元</div></div>
+    <h3>逐周走势</h3>
+    <div class="weeks">
+      {% for h in history %}
+      <div class="wk {{ h.light.value if h.light else '' }}"><b>{{ h.total|round|int }}</b>W{{ h.week_no }}</div>
+      {% else %}<p class="muted small">暂无历史数据</p>{% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="grid g2" style="margin-top:14px">
+  <div class="card">{{ funnel(orphan_funnel, '孤儿单漏斗') }}</div>
+  <div class="card">{{ funnel(own_funnel, '自有客户漏斗') }}</div>
+</div>
+
+{% if key_customers %}
+<h2>开门红重点客户</h2>
+<div class="scroll"><table>
+<thead><tr><th>编号</th><th>称呼</th><th>类型</th><th>分层</th><th>当前阶段</th></tr></thead>
+<tbody>{% for c in key_customers %}
+<tr><td><a href="/customers/{{ c.id }}">{{ c.code }}</a></td><td>{{ c.alias or '—' }}</td>
+<td>{{ '孤儿单' if c.ctype.value=='orphan' else '自有' }}</td>
+<td>{{ c.tier.value if c.tier else '—' }}</td><td>{{ c|stage_label }}</td></tr>
+{% endfor %}</tbody></table></div>
+{% endif %}
+{% endblock %}

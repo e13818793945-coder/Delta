@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>登录 · {{ app_name }}</title><link rel="stylesheet" href="/static/app.css"></head>
+<body><div class="login">
+  <h1>{{ app_name }}</h1>
+  <p class="sub">{{ cohort_name }}</p>
+  <div class="card">
+    {% if error %}<div class="note crit"><p>{{ error }}</p></div>{% endif %}
+    <form method="post" action="/login">
+      <div class="field"><label>用户名</label>
+        <input type="text" name="username" autofocus autocomplete="username" required></div>
+      <div class="field"><label>密码</label>
+        <input type="password" name="password" autocomplete="current-password" required></div>
+      <button class="btn" type="submit" style="width:100%">登录</button>
+    </form>
+  </div>
+</div></body></html>

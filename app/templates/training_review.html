@@ -1,0 +1,49 @@
+{% extends "base.html" %}{% set nav='training' %}
+{% block title %}批改{% endblock %}
+{% block body %}
+<div class="spread">
+  <div><h1>第 {{ session.seq }} 场 · {{ session.title }}</h1>
+    <p class="sub">课前预审与作业批改 · 开课 {{ session.held_on }}</p></div>
+  <a class="btn plain" href="/training">返回</a>
+</div>
+
+{% for e in rows %}
+<div class="card" style="margin-bottom:14px">
+  <div class="spread">
+    <h3 style="margin:0">{{ students[e.student_id].name if e.student_id in students else e.student_id }}
+      <span class="muted small">{{ students[e.student_id].code if e.student_id in students else '' }}</span></h3>
+    <div class="row">
+      {% if e.material_submitted_at %}<span class="tag {{ 'green' if e.material_on_time else 'yellow' }}">资料 {{ e.material_submitted_at|dt }}</span>{% else %}<span class="tag red">资料未交</span>{% endif %}
+      {% if e.checked_in_at %}<span class="tag green">已签到</span>{% endif %}
+      {% if e.score is not none %}<span class="tag accent">{{ e.score|round|int }} 分</span>{% endif %}
+    </div>
+  </div>
+
+  <div class="grid g2" style="margin-top:10px">
+    <div>
+      <label>课前提交的客户资料</label>
+      <pre class="report">{{ e.material_note or '（未提交）' }}</pre>
+      <form method="post" action="/training/enrollment/{{ e.id }}/prereview" style="margin-top:8px">
+        <div class="field"><label>预审意见（培训时针对性讲解）</label>
+          <textarea name="comment" style="min-height:64px">{{ e.coach_prereview or '' }}</textarea></div>
+        <button class="btn plain sm">保存预审</button>
+      </form>
+    </div>
+    <div>
+      <label>落地作业</label>
+      <pre class="report">{{ e.homework_content or '（未提交）' }}</pre>
+      <form method="post" action="/training/enrollment/{{ e.id }}/score" style="margin-top:8px">
+        <div class="row">
+          <div class="field" style="width:110px"><label>评分 0–100</label>
+            <input type="number" name="score" min="0" max="100" step="1"
+                   value="{{ e.score|round|int if e.score is not none else '' }}" required></div>
+          <div class="field" style="flex:1"><label>批改意见</label>
+            <input type="text" name="comment" value="{{ e.review_comment or '' }}"></div>
+        </div>
+        <button class="btn sm">保存评分</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% else %}<p class="muted">可见范围内没有报名记录。</p>{% endfor %}
+{% endblock %}

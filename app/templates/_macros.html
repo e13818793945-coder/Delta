@@ -1,0 +1,33 @@
+{% macro light_tag(light) %}
+  {% if light %}<span class="tag {{ light.value }}"><span class="dot {{ light.value }}"></span>{{ LIGHT_LABEL[light] }}</span>
+  {% else %}<span class="tag">未计算</span>{% endif %}
+{% endmacro %}
+
+{% macro bars(snap, dimensions) %}
+<div class="bars">
+  {% for key, label in dimensions %}
+    {% set v = snap[key] if snap else 0 %}
+    <div class="bar">
+      <span>{{ label }}</span>
+      <span class="track"><span class="fill {{ 'good' if v>=80 else 'warn' if v>=60 else 'crit' }}"
+        style="width:{{ v }}%"></span></span>
+      <span class="val">{{ v|pct }}</span>
+    </div>
+  {% endfor %}
+</div>
+{% endmacro %}
+
+{% macro funnel(rows, title) %}
+<h3>{{ title }}</h3>
+{% set top = rows[0].reached if rows and rows[0].reached else 1 %}
+<div class="funnel">
+  {% for r in rows %}
+  <div class="fstep">
+    <span>{{ r.label }}</span>
+    <span class="track"><span class="fill" style="width:{{ (r.reached / top * 100)|round(1) }}%"></span>
+      <span class="n">到达 {{ r.reached }}</span></span>
+    <span class="muted small">在阶段 {{ r.count }}</span>
+  </div>
+  {% endfor %}
+</div>
+{% endmacro %}

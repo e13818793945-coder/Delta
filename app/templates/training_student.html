@@ -1,0 +1,56 @@
+{% extends "base.html" %}{% set nav='training' %}
+{% block title %}培训{% endblock %}
+{% block body %}
+<h1>实战培训</h1>
+<p class="sub">3 场 · 每月初 1 场 · 全链路：报名 → 课前资料 → 签到 → 作业 → 教练批改</p>
+<div class="note"><p>课前资料与作业是否<b>按时</b>提交，直接进入五维「③ 学习履约」。</p></div>
+
+{% for s in sessions %}
+{% set e = mine.get(s.id) %}
+<div class="card" style="margin-bottom:14px">
+  <div class="spread">
+    <div><h3 style="margin:0">第 {{ s.seq }} 场 · {{ s.title }}</h3>
+      <p class="small muted" style="margin:2px 0 0">开课 {{ s.held_on }}
+        · 资料截止 {{ s.material_due }} · 作业截止 {{ s.homework_due }}</p></div>
+    <div class="row">
+      {% if e and e.material_submitted_at %}<span class="tag {{ 'green' if e.material_on_time else 'yellow' }}">资料{{ '按时' if e.material_on_time else '迟交' }}</span>{% else %}<span class="tag red">资料未交</span>{% endif %}
+      {% if e and e.checked_in_at %}<span class="tag green">已签到</span>{% else %}<span class="tag">未签到</span>{% endif %}
+      {% if e and e.homework_submitted_at %}<span class="tag {{ 'green' if e.homework_on_time else 'yellow' }}">作业{{ '按时' if e.homework_on_time else '迟交' }}</span>{% else %}<span class="tag red">作业未交</span>{% endif %}
+      {% if e and e.score is not none %}<span class="tag accent">评分 {{ e.score|round|int }}</span>{% endif %}
+    </div>
+  </div>
+  {% if s.outline %}<p class="small" style="margin-top:8px">{{ s.outline }}</p>{% endif %}
+
+  <div class="grid g2" style="margin-top:12px">
+    <div>
+      <form method="post" action="/training/{{ s.id }}/material">
+        <div class="field"><label>课前客户资料（带着真实客户场景来练）</label>
+          <textarea name="note" required {{ 'disabled' if e and e.material_submitted_at }}
+            placeholder="要带到课上讨论的客户编号与问题">{{ e.material_note or '' if e else '' }}</textarea></div>
+        {% if not (e and e.material_submitted_at) %}<button class="btn">提交课前资料</button>{% endif %}
+      </form>
+      {% if e and e.coach_prereview %}
+      <div class="note good" style="margin-top:10px"><h4>教练预审意见</h4><p>{{ e.coach_prereview }}</p></div>
+      {% endif %}
+    </div>
+    <div>
+      <form method="post" action="/training/{{ s.id }}/homework">
+        <div class="field"><label>落地作业</label>
+          <textarea name="content" required placeholder="学完即用：写下你对某位客户的应用与结果">{{ e.homework_content or '' if e else '' }}</textarea></div>
+        <button class="btn">{{ '更新作业' if e and e.homework_submitted_at else '提交作业' }}</button>
+      </form>
+      {% if e and e.review_comment %}
+      <div class="note" style="margin-top:10px"><h4>批改意见（{{ e.score|round|int }} 分）</h4><p>{{ e.review_comment }}</p></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="row" style="margin-top:12px">
+    {% if not e %}<form method="post" action="/training/{{ s.id }}/enroll" class="inline">
+      <button class="btn plain sm">报名</button></form>{% endif %}
+    {% if not (e and e.checked_in_at) %}<form method="post" action="/training/{{ s.id }}/checkin" class="inline">
+      <button class="btn plain sm">签到</button></form>{% endif %}
+  </div>
+</div>
+{% else %}<p class="muted">尚未安排课次。</p>{% endfor %}
+{% endblock %}

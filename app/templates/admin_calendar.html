@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% set nav='admin' %}
+{% block title %}90 天日历{% endblock %}
+{% block body %}
+<h1>90 天日历</h1>
+<p class="sub">提醒引擎的唯一数据源 —— 不是任务系统，是一张「谁、在什么时间、该交什么」的配置表</p>
+
+<div class="scroll"><table>
+<thead><tr><th>截止</th><th>事项</th><th>模块</th><th>周次</th><th class="num">提前提醒</th>
+  <th>对象</th><th>状态</th></tr></thead>
+<tbody>{% for e in entries %}
+<tr class="{{ '' if e.due_on >= today else 'muted' }}">
+  <td class="nowrap small">{{ e.due_on }}</td>
+  <td>{% if e.link %}<a href="{{ e.link }}">{{ e.title }}</a>{% else %}{{ e.title }}{% endif %}</td>
+  <td><span class="tag">{{ e.module }}</span></td>
+  <td class="small muted">{{ 'W' ~ e.week_no if e.week_no else '—' }}</td>
+  <td class="num small">{{ e.remind_days_before }} 天</td>
+  <td class="small">{{ '学员' if e.target_role=='student' else e.target_role }}</td>
+  <td>{% if e.due_on < today %}<span class="tag">已过</span>
+      {% elif (e.due_on - today).days <= e.remind_days_before %}<span class="tag yellow">提醒中</span>
+      {% else %}<span class="tag green">未到期</span>{% endif %}</td>
+</tr>
+{% else %}<tr><td colspan="7" class="muted">日历为空，请在管理中心点「补建日历」</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

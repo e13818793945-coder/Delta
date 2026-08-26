@@ -1,0 +1,103 @@
+{% extends "base.html" %}{% set nav='home' %}
+{% from "_macros.html" import light_tag, bars, funnel %}
+{% block title %}{{ student.name }}{% endblock %}
+{% block body %}
+<div class="spread">
+  <div><h1>{{ student.name }}</h1>
+    <p class="sub">{{ student.code }} · {{ student.branch or '—' }} · {{ student.rank or '—' }}
+      · 教练 {{ student.coach.display_name if student.coach else '未分配' }}</p></div>
+  <a class="btn plain" href="/">返回看板</a>
+</div>
+
+<div class="grid g4">
+  <div class="stat"><div class="k">当前状态</div>
+    <div class="v" style="font-size:17px">{{ {'active':'在营','warning':'黄灯','critical':'红灯','exited':'已退出','replacement':'替补进入'}[student.status.value] }}</div></div>
+  <div class="stat"><div class="k">累计归因保费</div><div class="v">{{ premium|money }}</div>
+    <div class="n">目标 {{ student.target_premium|money }}</div></div>
+  <div class="stat"><div class="k">名下客户</div><div class="v">{{ customers|length }}</div></div>
+  <div class="stat"><div class="k">周快照</div><div class="v">{{ history|length }}</div><div class="n">已计算周数</div></div>
+</div>
+
+{% if not student.baseline %}
+<div class="note crit" style="margin-top:14px"><h4>未采集开营基线快照</h4>
+  <p>没有基线就无法生成「人均业绩同比增长」，而基线只能在开营当天采集，事后无法补录。</p></div>
+{% endif %}
+
+<div class="grid g2" style="margin-top:14px">
+<div class="card">
+  <h3 style="margin-top:0">逐周走势</h3>
+  <div class="weeks">{% for h in history %}
+    <div class="wk {{ h.light.value if h.light else '' }}" title="W{{ h.week_no }} {{ h.total }}%">
+      <b>{{ h.total|round|int }}</b>W{{ h.week_no }}</div>
+  {% else %}<p class="muted small">暂无数据</p>{% endfor %}</div>
+  {% if history %}<h3>最近一周五维</h3>{{ bars(history[-1], dimensions) }}{% endif %}
+</div>
+
+<div class="card">
+  <h3 style="margin-top:0">开营基线</h3>
+  {% if can_edit %}
+  <form method="post" action="/admin/students/{{ student.id }}/baseline">
+    {% set b = student.baseline %}
+    <div class="row">
+      <div class="field" style="flex:1"><label>客户总数</label>
+        <input type="number" name="customer_total" value="{{ b.customer_total if b else 0 }}"></div>
+      <div class="field" style="flex:1"><label>孤儿单领取</label>
+        <input type="number" name="orphan_received" value="{{ b.orphan_received if b else 0 }}"></div>
+    </div>
+    <div class="row">
+      {% for f,l in [('tier_a','A 类'),('tier_b','B 类'),('tier_c','C 类')] %}
+      <div class="field" style="flex:1"><label>{{ l }}</label>
+        <input type="number" name="{{ f }}" value="{{ b[f] if b else 0 }}"></div>
+      {% endfor %}
+    </div>
+    <div class="row">
+      <div class="field" style="flex:1"><label>近 6 月月均件数</label>
+        <input type="number" step="0.1" name="prior6m_policies" value="{{ b.prior6m_policies if b else 0 }}"></div>
+      <div class="field" style="flex:1"><label>近 6 月月均保费</label>
+        <input type="number" step="1" name="prior6m_premium" value="{{ b.prior6m_premium if b else 0 }}"></div>
+    </div>
+    <div class="field"><label>入营职级</label>
+      <input type="text" name="rank_at_start" value="{{ b.rank_at_start or '' if b else '' }}"></div>
+    <button class="btn">{{ '更新基线' if b else '采集基线快照' }}</button>
+  </form>
+  {% elif student.baseline %}
+    {% set b = student.baseline %}
+    <table><tbody>
+      <tr><th>采集日</th><td>{{ b.snapshot_date }}</td></tr>
+      <tr><th>客户总数</th><td class="num">{{ b.customer_total }}</td></tr>
+      <tr><th>A/B/C</th><td class="num">{{ b.tier_a }} / {{ b.tier_b }} / {{ b.tier_c }}</td></tr>
+      <tr><th>近 6 月月均保费</th><td class="num">{{ b.prior6m_premium|money }}</td></tr>
+    </tbody></table>
+  {% else %}<p class="muted small">尚未采集。</p>{% endif %}
+
+  {% if can_edit %}
+  <h3>状态变更</h3>
+  <form method="post" action="/admin/students/{{ student.id }}/status">
+    <div class="field"><label>新状态</label>
+      <select name="status">
+        {% for v,l in [('active','在营'),('warning','黄灯'),('critical','红灯'),('exited','已退出'),('replacement','替补进入')] %}
+        <option value="{{ v }}" {{ 'selected' if student.status.value==v }}>{{ l }}</option>{% endfor %}
+      </select></div>
+    <div class="field"><label>原因（退出与替补必填）</label><input type="text" name="reason"></div>
+    <button class="btn plain">记录变更</button>
+  </form>
+  <p class="small muted">系统不自动执行淘汰。线下决策后在此回填，以保证报表分母口径不断裂。</p>
+  {% endif %}
+</div>
+</div>
+
+<div class="grid g2" style="margin-top:14px">
+  <div class="card">{{ funnel(orphan_funnel, '孤儿单漏斗') }}</div>
+  <div class="card">{{ funnel(own_funnel, '自有客户漏斗') }}</div>
+</div>
+
+{% if alerts %}
+<h2>预警历史</h2>
+<div class="scroll"><table>
+<thead><tr><th>周次</th><th>灯态</th><th>原因</th><th>时间</th></tr></thead>
+<tbody>{% for a in alerts %}
+<tr><td class="nowrap">W{{ a.week_no }}</td><td>{{ light_tag(a.light) }}</td>
+  <td class="small">{{ a.reason }}</td><td class="small muted">{{ a.created_at|dt }}</td></tr>
+{% endfor %}</tbody></table></div>
+{% endif %}
+{% endblock %}

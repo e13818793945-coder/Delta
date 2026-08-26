@@ -1,0 +1,65 @@
+{% extends "base.html" %}{% set nav='coaching' %}
+{% block title %}问诊记录{% endblock %}
+{% block body %}
+<div class="spread">
+  <div><h1>{{ student.name }} · 第 {{ booking.round_no }} 次辅导</h1>
+    <p class="sub">{{ booking.slot.start_at|dt('%Y-%m-%d %H:%M') }}
+      {% if booking.prep_ok %}· 会前已提交{% else %}· <span style="color:var(--crit)">会前未提交，计缺席</span>{% endif %}</p></div>
+  <a class="btn plain" href="/coaching">返回</a>
+</div>
+
+{% if prev_actions %}
+<div class="note"><h4>开场回验：上一次的纠偏动作</h4>
+  <ul style="margin:6px 0 0;padding-left:20px">
+  {% for a in prev_actions %}
+    <li>{{ a.content }} —
+      {% if a.done_at %}<span style="color:var(--good)">学员已标记完成</span>
+      {% else %}<span style="color:var(--crit)">未完成</span>{% endif %}
+      {% if a.verified_at %}· 已回验{% endif %}</li>
+  {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+{% if booking.prep_note %}
+<div class="note"><h4>学员想让你重点看的</h4><p>{{ booking.prep_note }}</p></div>
+{% endif %}
+
+{% if customers %}
+<h2>待诊客户</h2>
+<div class="scroll"><table>
+<thead><tr><th>编号</th><th>称呼</th><th>类型</th><th>分层</th><th>阶段</th><th class="num">回退</th></tr></thead>
+<tbody>{% for c in customers %}
+<tr><td><a href="/customers/{{ c.id }}">{{ c.code }}</a></td><td>{{ c.alias or '—' }}</td>
+  <td>{{ '孤儿单' if c.ctype.value=='orphan' else '自有' }}</td>
+  <td>{{ c.tier.value if c.tier else '—' }}</td><td>{{ c|stage_label }}</td>
+  <td class="num">{{ c.reject_count + c.objection_rounds }}</td></tr>
+{% endfor %}</tbody></table></div>
+{% endif %}
+
+<h2>问诊记录单</h2>
+<div class="card">
+<form method="post" action="/coaching/bookings/{{ booking.id }}/diagnose">
+  {% set d = booking.diagnosis %}
+  <div class="field"><label>KYC 缺口分析</label>
+    <textarea name="kyc_gap">{{ d.kyc_gap or '' if d else '' }}</textarea></div>
+  <div class="field"><label>沟通策略建议</label>
+    <textarea name="strategy">{{ d.strategy or '' if d else '' }}</textarea></div>
+  <div class="field"><label>保单架构与方案建议</label>
+    <textarea name="plan_advice">{{ d.plan_advice or '' if d else '' }}</textarea></div>
+  <div class="field"><label>整体结论</label>
+    <textarea name="summary" style="min-height:60px">{{ d.summary or '' if d else '' }}</textarea></div>
+  <div class="field"><label>纠偏动作（每行一条，下次辅导开场回验）</label>
+    <textarea name="actions" placeholder="本周内完成 C-003 的保单检视报告&#10;对 C-007 重做一次需求排序"></textarea></div>
+  {% if prev_actions %}
+  <div class="field"><label>勾选本次已回验的上轮动作</label>
+    {% for a in prev_actions %}
+    <label style="display:flex;gap:7px;align-items:flex-start;font-size:13px">
+      <input type="checkbox" name="verified" value="{{ a.id }}" style="width:auto;margin-top:5px"> {{ a.content }}</label>
+    {% endfor %}
+  </div>
+  {% endif %}
+  <button class="btn">保存问诊记录（同时标记出席）</button>
+</form>
+</div>
+{% endblock %}

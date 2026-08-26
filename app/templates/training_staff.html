@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% set nav='training' %}
+{% block title %}培训{% endblock %}
+{% block body %}
+<h1>培训履约概览</h1>
+<p class="sub">3 场 · 课前资料收齐率与作业提交率直接进入五维「③ 学习履约」</p>
+
+<div class="scroll"><table>
+<thead><tr><th>场次</th><th>开课</th><th class="num">报名</th><th class="num">资料已交</th>
+  <th class="num">其中按时</th><th class="num">签到</th><th class="num">作业已交</th>
+  <th class="num">已批改</th><th></th></tr></thead>
+<tbody>
+{% for s in stats %}
+<tr>
+  <td class="nowrap">第 {{ s.session.seq }} 场<br><span class="small muted">{{ s.session.title }}</span></td>
+  <td class="nowrap small">{{ s.session.held_on }}</td>
+  <td class="num">{{ s.total }}</td>
+  <td class="num">{{ s.material }}</td>
+  <td class="num {{ 'muted' if s.material_on_time == s.material }}">{{ s.material_on_time }}</td>
+  <td class="num">{{ s.checked_in }}</td>
+  <td class="num">{{ s.homework }}</td>
+  <td class="num">{{ s.scored }}</td>
+  <td><a class="btn sm plain" href="/training/{{ s.session.id }}/review">审阅批改</a></td>
+</tr>
+{% else %}<tr><td colspan="9" class="muted">尚未安排课次</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

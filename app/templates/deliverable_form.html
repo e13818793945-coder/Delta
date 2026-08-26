@@ -1,0 +1,50 @@
+{% extends "base.html" %}{% set nav='deliverables' %}
+{% block title %}新增提交{% endblock %}
+{% block body %}
+<h1>新增提交物</h1>
+<p class="sub">教练审核通过后计入五维「④ 方案产出」。KYC 档采用结构化字段——这是 AI 洞察报告的输入。</p>
+
+<div class="card" style="max-width:680px">
+<form method="post" action="/deliverables/new">
+  <div class="row">
+    <div class="field" style="flex:1"><label>类型 *</label>
+      <select name="kind" id="kind" required onchange="toggleKyc()">
+        {% for k, l in labels.items() %}<option value="{{ k.value }}">{{ l }}</option>{% endfor %}
+      </select></div>
+    <div class="field" style="flex:2"><label>关联客户</label>
+      <select name="customer_id">
+        <option value="">不关联</option>
+        {% for c in customers %}<option value="{{ c.id }}">{{ c.code }} {{ c.alias or '' }}（{{ c|stage_label }}）</option>{% endfor %}
+      </select></div>
+  </div>
+  <div class="field"><label>标题 *</label><input type="text" name="title" required></div>
+
+  <div id="kyc-block">
+    <h3>结构化 KYC 字段</h3>
+    <p class="small muted">这些字段都在脱敏边界内——是经营判断需要的，没有一项能定位到自然人。</p>
+    {% for key, label in kyc_fields %}
+    <div class="field"><label>{{ label }}</label><textarea name="{{ key }}" style="min-height:52px"></textarea></div>
+    {% endfor %}
+  </div>
+
+  <div id="text-block" style="display:none">
+    <div class="field"><label>内容</label><textarea name="content" style="min-height:180px"></textarea></div>
+  </div>
+
+  <label style="display:flex;gap:7px;align-items:center;font-size:13px;margin:12px 0">
+    <input type="checkbox" name="gen_insight" value="1" style="width:auto">
+    同时生成一客一策洞察报告{% if not ai_on %}（AI 未启用，将创建人工待办交由教练出具）{% endif %}</label>
+
+  <button class="btn">提交</button> <a class="btn plain" href="/deliverables">取消</a>
+</form>
+</div>
+
+<script>
+function toggleKyc(){
+  var isKyc = document.getElementById('kind').value === 'kyc_profile';
+  document.getElementById('kyc-block').style.display = isKyc ? '' : 'none';
+  document.getElementById('text-block').style.display = isKyc ? 'none' : '';
+}
+toggleKyc();
+</script>
+{% endblock %}

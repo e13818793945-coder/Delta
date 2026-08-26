@@ -1,0 +1,73 @@
+{% extends "base.html" %}{% set nav='salon' %}
+{% block title %}沙龙{% endblock %}
+{% block body %}
+<h1>沙龙促成转化</h1>
+<p class="sub">3 场 · 三个数据点：① 邀约名单 ② 到场登记 ③ 72 小时跟进结果</p>
+<div class="note brass" style="border-left-color:var(--brass)">
+  <h4>归因规则</h4>
+  <p>只有出现在<b>你的邀约名单</b>上的客户，其现场成交才归因于你。沙龙由机构组织、不限学员客户参加，非邀约客户的成交计入机构侧。</p>
+</div>
+
+{% for s in salons %}
+{% set rows = invites.get(s.id, []) %}
+<div class="card" style="margin-bottom:16px">
+  <div class="spread">
+    <div><h3 style="margin:0">第 {{ s.seq }} 场 · {{ s.title }}</h3>
+      <p class="small muted" style="margin:2px 0 0">{{ s.audience }} · {{ s.held_on }}
+        {% if s.venue %}· {{ s.venue }}{% endif %}
+        {% if s.invite_due %}· 名单截止 {{ s.invite_due }}{% endif %}</p></div>
+    <div class="row">
+      <span class="tag accent">邀约 {{ rows|length }}</span>
+      <span class="tag green">到场 {{ rows|selectattr('attended')|list|length }}</span>
+      <span class="tag brass">成交 {{ rows|selectattr('followup_result','equalto','closed')|list|length }}</span>
+    </div>
+  </div>
+
+  {% if not s.invite_due or today <= s.invite_due %}
+  <form method="post" action="/salon/{{ s.id }}/invite" class="row" style="margin-top:12px">
+    <div style="flex:1;min-width:180px"><label>添加邀约客户</label>
+      <input type="text" name="customer_code" required list="cust-{{ s.id }}" placeholder="客户编号">
+      <datalist id="cust-{{ s.id }}">
+        {% for c in customers %}<option value="{{ c.code }}">{{ c.alias or '' }} {{ c|stage_label }}</option>{% endfor %}
+      </datalist></div>
+    <div><label>&nbsp;</label><button class="btn">加入名单</button></div>
+  </form>
+  {% else %}
+  <p class="small muted" style="margin-top:10px">邀约名单已于 {{ s.invite_due }} 截止。</p>
+  {% endif %}
+
+  {% if rows %}
+  <div class="scroll" style="margin-top:12px"><table>
+  <thead><tr><th>客户</th><th>邀约状态</th><th>到场</th><th>72h 跟进</th><th>操作</th></tr></thead>
+  <tbody>{% for i in rows %}
+  <tr>
+    <td class="nowrap"><a href="/customers/{{ i.customer_id }}">{{ i.customer_id }}</a></td>
+    <td>
+      <form method="post" action="/salon/invites/{{ i.id }}/state" class="row" style="gap:5px">
+        <select name="state" style="width:auto">
+          {% for v,l in [('pending','待确认'),('accepted','已确认'),('declined','已婉拒')] %}
+          <option value="{{ v }}" {{ 'selected' if i.invite_state==v }}>{{ l }}</option>{% endfor %}
+        </select>
+        <button class="btn plain sm">更新</button>
+      </form>
+    </td>
+    <td>{% if i.attended %}<span class="tag green">已到场</span>{% else %}<span class="tag">未登记</span>{% endif %}</td>
+    <td>{% if i.followup_result %}<span class="tag {{ 'green' if i.followup_result=='closed' else 'accent' }}">{{ labels[i.followup_result] }}</span>
+        {% else %}<span class="muted small">—</span>{% endif %}</td>
+    <td>
+      {% if i.attended and not i.followup_result %}
+      <form method="post" action="/salon/invites/{{ i.id }}/followup" class="row" style="gap:5px">
+        <select name="result" style="width:auto">
+          {% for v,l in labels.items() %}<option value="{{ v }}">{{ l }}</option>{% endfor %}
+        </select>
+        <input type="text" name="note" placeholder="备注" style="width:120px">
+        <button class="btn sm">回填</button>
+      </form>
+      {% endif %}
+    </td>
+  </tr>
+  {% endfor %}</tbody></table></div>
+  {% endif %}
+</div>
+{% else %}<p class="muted">尚未安排沙龙。</p>{% endfor %}
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "base.html" %}{% set nav='deliverables' %}
+{% block title %}提交物{% endblock %}
+{% block body %}
+<div class="spread">
+  <div><h1>提交物</h1>
+    <p class="sub">KYC 完整档 · 保单检视报告 · 方案初稿 — 经教练审核通过才计入五维「④ 方案产出」</p></div>
+  {% if is_student %}<a class="btn" href="/deliverables/new">新增提交</a>{% endif %}
+</div>
+
+<div class="row" style="margin-bottom:14px">
+  <a class="btn sm {{ 'plain' if state }}" href="/deliverables">全部</a>
+  <a class="btn sm {{ 'plain' if state != 'submitted' }}" href="/deliverables?state=submitted">待审核</a>
+  <a class="btn sm {{ 'plain' if state != 'approved' }}" href="/deliverables?state=approved">已通过</a>
+  <a class="btn sm {{ 'plain' if state != 'rejected' }}" href="/deliverables?state=rejected">已驳回</a>
+</div>
+
+<div class="scroll"><table>
+<thead><tr><th>提交日</th><th>学员</th><th>类型</th><th>标题</th><th>客户</th>
+  <th>状态</th><th>审核意见</th><th></th></tr></thead>
+<tbody>
+{% for d in rows %}
+<tr>
+  <td class="nowrap small">{{ d.submitted_on }}</td>
+  <td class="nowrap">{{ students[d.student_id].name if d.student_id in students else d.student_id }}</td>
+  <td><span class="tag accent">{{ labels[d.kind] }}</span></td>
+  <td><a href="/deliverables/{{ d.id }}">{{ d.title }}</a></td>
+  <td class="small">{{ customers[d.customer_id].code if d.customer_id in customers else '—' }}</td>
+  <td><span class="tag {{ {'submitted':'','approved':'green','rejected':'red'}[d.state.value] }}">
+    {{ {'submitted':'待审核','approved':'已通过','rejected':'已驳回'}[d.state.value] }}</span></td>
+  <td class="small muted">{{ d.review_comment or '—' }}</td>
+  <td>
+    {% if can_review and d.state.value == 'submitted' %}
+    <form method="post" action="/deliverables/{{ d.id }}/review" class="row" style="gap:4px">
+      <input type="hidden" name="action" value="approve">
+      <button class="btn sm">通过</button>
+    </form>
+    {% endif %}
+  </td>
+</tr>
+{% else %}<tr><td colspan="8" class="muted">暂无提交物</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

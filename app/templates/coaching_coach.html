@@ -1,0 +1,53 @@
+{% extends "base.html" %}{% set nav='coaching' %}
+{% block title %}KYC 辅导{% endblock %}
+{% block body %}
+<h1>KYC 辅导排期</h1>
+<p class="sub">放出时段 → 学员提前 2 天预约并提交待诊客户 → 会前预审 → 会后填问诊记录与纠偏动作</p>
+
+<div class="grid g2">
+<div class="card">
+  <h3 style="margin-top:0">新增可约时段</h3>
+  <form method="post" action="/coaching/slots">
+    <div class="row">
+      <div class="field" style="flex:1"><label>轮次 1–6</label>
+        <input type="number" name="round_no" min="1" max="6" required></div>
+      <div class="field" style="flex:1"><label>容量</label>
+        <input type="number" name="capacity" min="1" value="1"></div>
+    </div>
+    <div class="field"><label>开始</label><input type="datetime-local" name="start_at" required></div>
+    <div class="field"><label>结束</label><input type="datetime-local" name="end_at" required></div>
+    <button class="btn">放出时段</button>
+  </form>
+</div>
+
+<div class="card">
+  <h3 style="margin-top:0">时段占用</h3>
+  <div class="scroll"><table>
+  <thead><tr><th>轮次</th><th>时段</th><th class="num">已约</th></tr></thead>
+  <tbody>{% for s in slots %}
+  <tr><td class="nowrap">第 {{ s.round_no }} 次</td>
+    <td class="nowrap small">{{ s.start_at|dt('%m-%d %H:%M') }}</td>
+    <td class="num">{{ s.booked }}/{{ s.capacity }}</td></tr>
+  {% else %}<tr><td colspan="3" class="muted">暂无时段</td></tr>{% endfor %}
+  </tbody></table></div>
+</div>
+</div>
+
+<h2>待办与记录</h2>
+<div class="scroll"><table>
+<thead><tr><th>学员</th><th>轮次</th><th>时段</th><th>会前提交</th><th>出席</th><th></th></tr></thead>
+<tbody>{% for b in bookings %}
+<tr>
+  <td class="nowrap">{{ students[b.student_id].name if b.student_id in students else b.student_id }}</td>
+  <td class="nowrap">第 {{ b.round_no }} 次</td>
+  <td class="nowrap small">{{ b.slot.start_at|dt('%m-%d %H:%M') }}</td>
+  <td>{% if b.prep_ok %}<span class="tag green">已交</span>
+      <span class="small muted">{{ b.prep_customer_ids }}</span>
+      {% else %}<span class="tag red">未交（计缺席）</span>{% endif %}</td>
+  <td>{% if b.attended %}<span class="tag green">已出席</span>{% else %}<span class="tag">未开始</span>{% endif %}</td>
+  <td><a class="btn sm plain" href="/coaching/bookings/{{ b.id }}/diagnose">
+    {{ '查看问诊' if b.diagnosis else '填写问诊' }}</a></td>
+</tr>
+{% else %}<tr><td colspan="6" class="muted">暂无预约</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

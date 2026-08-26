@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% set nav='ai' %}
+{% block title %}洞察报告{% endblock %}
+{% block body %}
+<h1>一客一策洞察报告</h1>
+<p class="sub">输入仅为脱敏结构化 KYC 字段 · 报告抬头只用客户编号</p>
+
+{% if not ai_on %}
+<div class="note warn"><h4>AI 未启用，当前为人工模式</h4>
+  <p>新建的洞察报告会进入教练待办队列，由教练依据 KYC 资料人工出具。
+     启用方式：在 <code>.env</code> 中设置 <code>AI_ENABLED=true</code> 并填入 <code>AI_API_KEY</code>。</p></div>
+{% endif %}
+
+<div class="scroll"><table>
+<thead><tr><th>生成时间</th><th>客户</th><th>学员</th><th>模式</th><th>状态</th><th></th></tr></thead>
+<tbody>
+{% for r in rows %}
+<tr>
+  <td class="nowrap small">{{ r.created_at|dt('%m-%d %H:%M') }}</td>
+  <td class="nowrap">{{ customers[r.customer_id].code if r.customer_id in customers else r.customer_id }}</td>
+  <td class="small">{{ students[r.student_id].name if r.student_id in students else '—' }}</td>
+  <td><span class="tag {{ 'accent' if r.mode=='ai' else 'brass' }}">{{ 'AI' if r.mode=='ai' else '人工' }}</span></td>
+  <td><span class="tag {{ {'pending':'','done':'green','failed':'red'}[r.status] }}">
+    {{ {'pending':'待处理','done':'已完成','failed':'失败'}[r.status] }}</span>
+    {% if r.error %}<span class="small muted">{{ r.error }}</span>{% endif %}</td>
+  <td><a class="btn sm plain" href="/ai/insights/{{ r.id }}">打开</a></td>
+</tr>
+{% else %}<tr><td colspan="6" class="muted">暂无洞察报告</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

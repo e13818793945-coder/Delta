@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% set nav='admin' %}
+{% block title %}阈值配置{% endblock %}
+{% block body %}
+<h1>五维阈值与权重</h1>
+<p class="sub">第一个月大概率要调一次，所以全部做成可配置</p>
+{% if saved %}<div class="note good"><p>已保存。下次跑批生效，也可在管理中心手动重算当周。</p></div>{% endif %}
+
+<div class="card" style="max-width:640px">
+<form method="post" action="/admin/thresholds">
+  {% set groups = {'activity':'活动量底线','weight':'五维权重（合计须为 1.0）','light':'灯态判定','output':'产出目标'} %}
+  {% for g, gl in groups.items() %}
+    {% set rows_g = rows | selectattr('group','equalto',g) | list %}
+    {% if rows_g %}
+    <h3>{{ gl }}</h3>
+    {% for r in rows_g %}
+    <div class="row" style="margin-bottom:8px">
+      <div style="flex:1"><label>{{ r.label }}</label>
+        <input type="number" step="0.01" name="t_{{ r.key }}" value="{{ r.value }}"></div>
+      <div style="width:120px;padding-top:20px"><code class="small muted">{{ r.key }}</code></div>
+    </div>
+    {% endfor %}
+    {% endif %}
+  {% endfor %}
+  <button class="btn" style="margin-top:12px">保存配置</button>
+</form>
+</div>
+{% endblock %}

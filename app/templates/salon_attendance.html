@@ -1,0 +1,33 @@
+{% extends "base.html" %}{% set nav='salon' %}
+{% block title %}到场登记{% endblock %}
+{% block body %}
+<div class="spread">
+  <div><h1>第 {{ salon.seq }} 场 · 到场登记</h1>
+    <p class="sub">{{ salon.title }} · {{ salon.held_on }} · 数据点 ②，会后由项目经理录入</p></div>
+  <a class="btn plain" href="/salon">返回</a>
+</div>
+
+<div class="scroll"><table>
+<thead><tr><th>学员</th><th>客户编号</th><th>邀约状态</th><th>当前到场</th><th>登记</th></tr></thead>
+<tbody>{% for i in salon.invites %}
+<tr>
+  <td class="nowrap">{{ students[i.student_id].name if i.student_id in students else i.student_id }}</td>
+  <td><a href="/customers/{{ i.customer_id }}">{{ i.customer_id }}</a></td>
+  <td>{{ {'pending':'待确认','accepted':'已确认','declined':'已婉拒'}[i.invite_state] }}</td>
+  <td>{% if i.attended %}<span class="tag green">已到场</span>
+      {% if i.attend_note %}<span class="small muted">{{ i.attend_note }}</span>{% endif %}
+      {% else %}<span class="tag">未到场</span>{% endif %}</td>
+  <td>
+    <form method="post" action="/salon/invites/{{ i.id }}/attend" class="row" style="gap:5px">
+      <select name="attended" style="width:auto">
+        <option value="1" {{ 'selected' if i.attended }}>到场</option>
+        <option value="0" {{ 'selected' if not i.attended }}>未到场</option>
+      </select>
+      <input type="text" name="note" value="{{ i.attend_note or '' }}" placeholder="备注" style="width:140px">
+      <button class="btn sm">保存</button>
+    </form>
+  </td>
+</tr>
+{% else %}<tr><td colspan="5" class="muted">本场尚无邀约记录</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

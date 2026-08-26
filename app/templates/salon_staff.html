@@ -1,0 +1,30 @@
+{% extends "base.html" %}{% set nav='salon' %}
+{% block title %}沙龙{% endblock %}
+{% block body %}
+<h1>沙龙转化概览</h1>
+<p class="sub">唯一直接连接业绩的环节 · 三个数据点必须能与导入的保单记录对上号</p>
+
+<div class="scroll"><table>
+<thead><tr><th>场次</th><th>客群</th><th>日期</th><th class="num">邀约</th><th class="num">到场</th>
+  <th class="num">到场率</th><th class="num">成交</th><th class="num">转化率</th>
+  <th class="num">待回填</th><th></th></tr></thead>
+<tbody>
+{% for s in stats %}
+<tr>
+  <td class="nowrap">第 {{ s.salon.seq }} 场<br><span class="small muted">{{ s.salon.title }}</span></td>
+  <td class="small">{{ s.salon.audience }}</td>
+  <td class="nowrap small">{{ s.salon.held_on }}</td>
+  <td class="num">{{ s.invited }}</td>
+  <td class="num">{{ s.attended }}</td>
+  <td class="num">{{ s.attend_rate }}%</td>
+  <td class="num">{{ s.closed }}</td>
+  <td class="num"><b>{{ s.close_rate }}%</b></td>
+  <td class="num {{ 'crit' if s.pending_followup }}">{{ s.pending_followup }}</td>
+  <td>{% if not readonly %}<a class="btn sm plain" href="/salon/{{ s.salon.id }}/attendance">到场登记</a>{% endif %}</td>
+</tr>
+{% else %}<tr><td colspan="10" class="muted">尚未安排沙龙</td></tr>{% endfor %}
+</tbody></table></div>
+
+<div class="note" style="margin-top:16px"><h4>现场陪谈排期不入系统</h4>
+  <p>按设计决策，现场专家陪谈由人工调度——现场调整比系统排期更快。系统只抓三个能连到业绩的数据点。</p></div>
+{% endblock %}
