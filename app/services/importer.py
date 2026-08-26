@@ -169,6 +169,7 @@ def import_students(db: Session, rows: list[dict], default_password: str = "peip
                 target_policies=int(_to_float(_pick(row, "件数目标", "target_policies"))),
             )
         )
+        db.flush()   # 让同批次后续行的重复校验能看到这一条
         res.ok += 1
 
     db.commit()
@@ -335,6 +336,7 @@ def import_performance(
                 attribution_note=note,
             )
         )
+        db.flush()   # 同上：同批次内重复流水号必须在这一行就被拦下
         res.ok += 1
 
     batch.row_total, batch.row_ok, batch.row_failed = res.total, res.ok, res.failed

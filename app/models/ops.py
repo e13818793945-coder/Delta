@@ -91,6 +91,8 @@ class NotificationLog(Base):
     subject: Mapped[str | None] = mapped_column(String(160))
     body: Mapped[str] = mapped_column(Text)
     ref_code: Mapped[str | None] = mapped_column(String(64), index=True)
+    # 逻辑发送日：跑批日期，可能与 created_at 的墙上时钟不同（补跑、跨时区）
+    sent_on: Mapped[date] = mapped_column(Date, default=date.today, index=True)
     success: Mapped[bool] = mapped_column(Boolean, default=True)
     error: Mapped[str | None] = mapped_column(String(255))
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)

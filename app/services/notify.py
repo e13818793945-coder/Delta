@@ -47,7 +47,8 @@ def _send_sms(phone: str, body: str) -> tuple[bool, str | None]:
 
 
 def notify(
-    db: Session, user: User, subject: str, body: str, ref_code: str | None = None
+    db: Session, user: User, subject: str, body: str,
+    ref_code: str | None = None, sent_on: date | None = None,
 ) -> NotificationLog:
     """按用户已填联系方式逐通道投递，失败不抛异常，只留痕。"""
     channel, ok, err = "console", True, None
@@ -63,7 +64,7 @@ def notify(
 
     entry = NotificationLog(
         user_id=user.id, channel=channel, subject=subject, body=body,
-        ref_code=ref_code, success=ok, error=err,
+        ref_code=ref_code, sent_on=sent_on or date.today(), success=ok, error=err,
     )
     db.add(entry)
     return entry
@@ -219,13 +220,14 @@ def run_daily_reminders(db: Session, on: date | None = None) -> int:
                     and_(
                         NotificationLog.user_id == user.id,
                         NotificationLog.ref_code == entry.code,
-                        NotificationLog.created_at >= _midnight(today),
+                        NotificationLog.sent_on == today,
                     )
                 )
             )
             if already:
                 continue
-            notify(db, user, f"[{settings.app_name}] 待办提醒", body, ref_code=entry.code)
+            notify(db, user, f"[{settings.app_name}] 待办提醒", body,
+                   ref_code=entry.code, sent_on=today)
             sent += 1
     db.commit()
     return sent
@@ -239,7 +241,3 @@ def _staff(db: Session, role_name: str) -> list[User]:
     return list(db.scalars(select(User).where(User.role == role)))
 
 
-def _midnight(day: date):
-    from datetime import datetime
-
-    return datetime.combine(day, datetime.min.time())
