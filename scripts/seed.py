@@ -176,7 +176,9 @@ def _simulate(db, students: list[Student], rng: random.Random) -> None:
 
     for s in students:
         # 每人一个稳定的“投入度”，制造真实的分布差异
-        effort = rng.uniform(0.45, 1.25)
+        # 区间 0.62–1.40：多数学员认真投入，少数掉队——贴近真实班级分布，
+        # 也让绿 / 黄 / 红三档在演示时都能出现。
+        effort = rng.uniform(0.62, 1.40)
         customers = list(db.scalars(select(Customer).where(Customer.student_id == s.id)))
         orphans = [c for c in customers if c.ctype == CustomerType.ORPHAN]
         owns = [c for c in customers if c.ctype == CustomerType.OWN]
